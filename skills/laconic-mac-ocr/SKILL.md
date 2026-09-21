@@ -34,6 +34,8 @@ description: >-
    - If the text is not a link, use `-` as the URL.
    - Re-run `links` with `--corrections FILE`.
    - A `dead` or `broken` link whose frame reads correctly is simply gone. Leave it.
+   - A `moved` link loads, but on an index or category page that no longer names it. The article
+     may be in the Wayback Machine, or at a new address you can find by its title.
 
 ## Rules
 
@@ -62,5 +64,5 @@ Only change these when the output looks wrong. Check with `slides --debug` first
   - It keeps every stage of a build-up. The `.md` shows the fullest stage.
 - **`links.tsv`**: `source`, `time`, `context`, `url`, `status`, `state`, `via`, `ocr_text`,
   `final_url`, `note`.
-  - `state` is one of `ok`, `blocked`, `auth`, `broken`, `tls`, `dead`.
+  - `state` is one of `ok`, `blocked`, `auth`, `moved`, `broken`, `tls`, `dead`.
   - `via` is one of `ocr`, `joined`, `repaired`, `corrected`.

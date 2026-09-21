@@ -24,6 +24,27 @@ public enum LinkRules {
         return key(a) == key(b)
     }
 
+    /// The part of a URL that names its content: its last path segment, when that is a slug
+    /// (eight or more characters with a hyphen or underscore) or a number of five or more digits.
+    /// Nil for anything shorter or plainer — `bit.ly/3ARSuTJ`, `github.com/ispras/crusher` — which
+    /// a redirect may legitimately rename.
+    public static func identity(of url: URL) -> String? {
+        guard let last = url.pathComponents.last(where: { $0 != "/" }) else { return nil }
+        let token = (last.removingPercentEncoding ?? last).lowercased()
+        let slug = token.count >= 8 && (token.contains("-") || token.contains("_"))
+        let number = token.count >= 5 && token.allSatisfy(\.isNumber)
+        return slug || number ? token : nil
+    }
+
+    /// A redirect that drops the link's identity lands on an index, not on the page. Measured:
+    /// a ZecOps article now answers with Jamf's blog category page, a SpecterOps post with the
+    /// blog's front page — both 200. Habr's move to `/companies/…/articles/468691` keeps its id.
+    public static func lostIdentity(_ requested: URL, _ final: URL) -> Bool {
+        guard let id = identity(of: requested) else { return false }
+        let landed = (final.absoluteString.removingPercentEncoding ?? final.absoluteString).lowercased()
+        return !landed.contains(id)
+    }
+
     /// A sign-in page says nothing about the page that redirected to it. Measured: gitlab.ispras.ru
     /// sends a *misspelt* project path to `/users/sign_in` (200), while the real, private project
     /// answers a plain 404.

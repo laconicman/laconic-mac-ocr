@@ -8,6 +8,9 @@ public enum LinkOutcome: Sendable, Equatable {
     case blocked(Int)
     /// Redirected to a sign-in page, which says nothing either way.
     case auth(URL)
+    /// Redirected to a page that no longer carries the link's slug or id — an index, a category
+    /// page: the content has moved or gone. Try an archive.
+    case moved(URL)
     /// 404, 410 and other 4xx.
     case broken(Int)
     /// A certificate problem: the site exists.
@@ -33,6 +36,7 @@ public enum LinkOutcome: Sendable, Equatable {
         switch self {
         case .ok(let status, _), .blocked(let status), .broken(let status): String(status)
         case .auth(let url): "→ " + url.path
+        case .moved(let url): "→ " + url.absoluteString
         case .tls(let reason), .dead(let reason): reason
         }
     }
@@ -42,6 +46,7 @@ public enum LinkOutcome: Sendable, Equatable {
         case .ok: "ok"
         case .blocked: "blocked"
         case .auth: "auth"
+        case .moved: "moved"
         case .broken: "broken"
         case .tls: "tls"
         case .dead: "dead"
@@ -52,6 +57,7 @@ public enum LinkOutcome: Sendable, Equatable {
     public static func classify(requested: URL, status: Int, final: URL) -> LinkOutcome {
         switch status {
         case 200..<300 where !LinkRules.samePage(requested, final) && LinkRules.isSignIn(final): .auth(final)
+        case 200..<300 where !LinkRules.samePage(requested, final) && LinkRules.lostIdentity(requested, final): .moved(final)
         case 200..<300: .ok(status: status, final: final)
         case 401, 403, 429, 451, 500..<600: .blocked(status)
         default: .broken(status)

@@ -32,6 +32,24 @@ struct LinkRulesTests {
         #expect(!LinkRules.isSignIn(URL(string: "https://example.org/blog/login-tips")!))
     }
 
+    @Test func aRedirectThatDropsTheSlugIsMoved() {
+        let article = URL(string: "https://blog.zecops.com/vulnerabilities/exploring-the-exploitability-of-bad-neighbor-cve-2020-16898/")!
+        let category = URL(string: "https://jamf.com/blog/category/jamf-threat-labs")!
+        #expect(LinkOutcome.classify(requested: article, status: 200, final: category) == .moved(category))
+    }
+
+    @Test func aRedirectThatKeepsTheIdIsThePage() {
+        let old = URL(string: "https://habr.com/ru/company/dsec/blog/468691/")!
+        let new = URL(string: "https://habr.com/ru/companies/dsec/articles/468691")!
+        #expect(LinkOutcome.classify(requested: old, status: 200, final: new) == .ok(status: 200, final: new))
+    }
+
+    @Test func aShortenerMayRenameFreely() {
+        let short = URL(string: "https://bit.ly/3ARSuTJ")!
+        let target = URL(string: "https://example.org/some-long-article-slug")!
+        #expect(LinkOutcome.classify(requested: short, status: 200, final: target) == .ok(status: 200, final: target))
+    }
+
     @Test func refusalsAndMisses() {
         #expect(LinkOutcome.classify(requested: issues, status: 403, final: issues) == .blocked(403))
         #expect(LinkOutcome.classify(requested: issues, status: 503, final: issues) == .blocked(503))

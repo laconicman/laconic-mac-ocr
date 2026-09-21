@@ -107,9 +107,15 @@ The slide title is the first line with six or more letters or digits.
    answers the real, private one with a plain 404. The first version accepted `svace-supp0rt`
    over a correctly read `svace-support` because of it. A redirect to a sign-in page is reported
    as `auth`, not `ok`.
-4. **Corrections.** What is garbled worse is fixed by a person looking at the frame. The fix goes
+4. **Moved.** A redirect that drops the link's identity lands on an index, not the page. The
+   identity is its last path segment when that is a slug (eight or more characters with a hyphen
+   or underscore) or a number of five or more digits. Measured on the corpus: a ZecOps article now
+   answers with Jamf's blog category page, and a SpecterOps post with the blog's front page, both
+   200. Habr's move to `/companies/dsec/articles/468691` keeps its id and stays `ok`. Shortener
+   codes such as `bit.ly/3ARSuTJ` are not slug-like, so they may redirect anywhere.
+5. **Corrections.** What is garbled worse is fixed by a person looking at the frame. The fix goes
    in a TSV keyed by the exact OCR text and is re-applied on every run, so it survives re-runs.
-5. **Drop and dedupe.** A bare `name.tld` whose host doesn't exist was never a link (`obj.next`).
+6. **Drop and dedupe.** A bare `name.tld` whose host doesn't exist was never a link (`obj.next`).
    A link read twice in one source is kept once.
 
 Out of scope: canonical keys. Consumers key links their own way; telegram-kb, for example, uses

@@ -41,8 +41,10 @@ public enum LinksReport {
             }
         }
         if !needLook.isEmpty {
-            md += "\n## Need a look\n\nThese did not load, and no single-character repair did either. Check them against "
-            md += "the source at the time given; `dead` may only mean the site is gone. A fix goes in the corrections file.\n\n"
+            md += "\n## Need a look\n\nThese did not load and no single-character repair did either — or, as `moved`, "
+            md += "they loaded somewhere that no longer names the page: an index or a category, so the content moved or went. "
+            md += "Check each against the source at the time given. A misreading goes in the corrections file; a dead or "
+            md += "moved page may be in an archive.\n\n"
             md += "| Source | Where | As read | Result |\n|---|---|---|---|\n"
             for r in needLook {
                 md += "| \(titles[r.candidate.source] ?? r.candidate.source) | \(location(r)) | `\(r.candidate.ocrText)` "
