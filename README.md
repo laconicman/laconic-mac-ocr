@@ -18,7 +18,7 @@ the macOS version; `--languages` is checked against this Mac.
 
 ```bash
 swift build -c release
-cp .build/release/laconic-mac-ocr ~/bin/     # or anywhere on your PATH
+cp .build/release/laconic-mac-ocr ~/.local/bin/   # or anywhere on your PATH
 swift test                                   # 33 tests; the OCR ones make their slides and video on the spot
 ```
 
