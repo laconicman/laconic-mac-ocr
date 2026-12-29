@@ -8,8 +8,8 @@ description: >-
   shown in a video — "extract the slides", "what links were on the slides", "OCR this lecture / talk /
   WWDC session", "вытащи слайды из видео", "какие ссылки были на слайдах", "распознай текст со
   слайдов" — or has a transcript without the URLs the speaker pointed at. Also checks the links in any
-  plain text file. Not for single images or PDFs yet: use mac-ocr for those until laconic-mac-ocr
-  gains `image` and `pdf`.
+  plain text file, and reads single images — "what does this screenshot say", "find the button's
+  coordinates". PDFs are still mac-ocr's job until laconic-mac-ocr gains `pdf`.
 ---
 
 # laconic-mac-ocr — slides and links out of videos
@@ -36,6 +36,18 @@ description: >-
    - A `dead` or `broken` link whose frame reads correctly is simply gone. Leave it.
    - A `moved` link loads, but on an index or category page that no longer names it. The article
      may be in the Wayback Machine, or at a new address you can find by its title.
+
+## Single images
+
+`laconic-mac-ocr image FILE…` reads still images — screenshots, renders, photos:
+
+- Plain run prints the recognised lines in reading order; several files get `== path` headers.
+- `--boxes --scale 3` prints `x,y,w,h<TAB>text` in points for a 3× screenshot — tap coordinates.
+  Tap the text's own centre, not the row around it: a Form button is smaller than its row.
+- `--find TEXT` prints only matching lines and exits 1 when a file has none — use it to assert a
+  screen actually shows what you expect before tapping.
+- `--region x,y,w,h` reads only that fraction of the image; boxes still cover the whole image.
+- `--json` gives `{schema, image, width, height, lines}` per file.
 
 ## Rules
 

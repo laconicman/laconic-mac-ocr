@@ -6,7 +6,7 @@ link is checked, what OCR misread by one character is repaired, and the rest is 
 
 Nothing leaves the Mac except the link checks, which request each link's headers.
 
-**Status:** v0.1 does `slides` and `links`. Images and PDFs are next; the plan is to replace
+**Status:** v0.2 does `slides`, `links` and `image`. PDFs are next; the plan is to replace
 [mac-ocr](https://github.com/privatenumber/mac-ocr) with a native binary and one JSON contract,
 without npm. See [Docs/Design.md](Docs/Design.md) for the decisions and the measurements behind
 them.
@@ -19,7 +19,7 @@ the macOS version; `--languages` is checked against this Mac.
 ```bash
 swift build -c release
 cp .build/release/laconic-mac-ocr ~/.local/bin/   # or anywhere on your PATH
-swift test                                   # 33 tests; the OCR ones make their slides and video on the spot
+swift test                                   # 45 tests; the OCR ones make their slides and video on the spot
 ```
 
 ## Use
@@ -57,15 +57,36 @@ laconic-mac-ocr links --corrections corrections.tsv --out . *.slides.json
 `--corrections` takes a TSV of `ocr_text`, `url`, `note`. A url of `-` means "not a link". The
 fixes are re-applied on every run. `--titles` takes `source`, `title` pairs for the headings.
 
+```bash
+# Text in still images — screenshots, photos, renders
+laconic-mac-ocr image --languages ru-RU,en-US shot.png
+laconic-mac-ocr image shot.png --boxes --scale 3 --find Connect   # tap coordinates, asserted
+laconic-mac-ocr image shot.png --region 0,0,1,0.5 --json          # top half only, as JSON
+```
+
+`image` prints the recognised lines in reading order (`== path` headers with several files).
+Its options:
+
+| Option | Default | What |
+|---|---|---|
+| `--languages` | detected | Recognition languages in priority order, as with `slides`. |
+| `--ignore-text` | — | Drop a line such as a logo. Case, spacing and Latin/Cyrillic look-alikes are ignored. Repeatable. |
+| `--region` | whole image | Read only `x,y,w,h` fractions of the image, 0…1, top-left origin. Boxes and JSON still cover the whole image. |
+| `--find` | — | Print only lines containing this text, case-insensitive — one row per occurrence, `--boxes`/`--json` boxed to the match itself. Exits 1 when any file has no match, so scripts can assert. |
+| `--boxes` | off | Print `x,y,w,h<TAB>text` in whole-image pixels divided by `--scale` instead of the lines. |
+| `--scale` | 1 | Pixels per point for `--boxes`: 3 turns a 3× iPhone screenshot's boxes into tap coordinates. |
+| `--json` | off | One `{schema, image, width, height, lines}` document per file — an array for several. Not with `--boxes`/`--scale`. |
+
 ## Shape
 
 ```
-laconic-mac-ocr (executable, ArgumentParser): slides, links
+laconic-mac-ocr (executable, ArgumentParser): slides, links, frame, image
         └── LaconicMacOCRCore (library, testable)
                 ├── SlideExtractor   ← AVFoundation decode, three change signals, one read per stretch
                 ├── TextRecognizer   ← the only Vision text-recognition call
+                ├── ImageScan        ← still images: EXIF orientation, region → whole-image boxes
                 ├── LinkFinder → LinkRecovery (LinkChecking seam: HTTP in the CLI, a table in tests)
-                └── SlideDeck, SlideMarkdown, LinksReport   ← the JSON, TSV and Markdown contracts
+                └── SlideDeck, SlideMarkdown, LinksReport, ImageLines   ← the JSON, TSV and Markdown contracts
 ```
 
 ## Skill

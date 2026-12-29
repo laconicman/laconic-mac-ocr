@@ -6,14 +6,14 @@ English, 2026-09-21.
 
 ## Scope
 
-**v0.1 reads slides out of videos and recovers the links on them. Images and PDFs come next,
-to replace [mac-ocr](https://github.com/privatenumber/mac-ocr).**
+**v0.2 reads slides out of videos, the links on them, and the text in still images.
+PDFs come next, to replace [mac-ocr](https://github.com/privatenumber/mac-ocr).**
 
 mac-ocr already reads images and PDFs with the same Vision engine, the same options
 (`-l ru-RU -l en-US`, `--no-language-correction`) and the same per-line JSON. But it ships
 through npm, and it has no video input. Neither it nor the video tools found — slide-extractor
 (OpenCV and Tesseract), ocrvid, a Video-OCR skill that needs ffmpeg — recover links. One native
-Swift binary with one JSON contract is the goal; `image` and `pdf` are the next commands.
+Swift binary with one JSON contract is the goal; `pdf` is the next command.
 
 ## Decoding: AVFoundation, not ffmpeg
 
@@ -93,6 +93,24 @@ The slide title is the first line with six or more letters or digits.
 - **Small print in picture-in-picture shots is beyond 360p.** A 360p frame (640×360) gave several
   errors per URL. Upscaling the frame 2–3× before recognition fixed some lines and broke others;
   a higher-quality source is the fix. See *Corrections*.
+
+## Images
+
+`image` reads one still per file — screenshots, renders, photos — through the same
+`TextRecognizer` as the slides path, with two differences:
+
+- **Boxes stay in whole-image coordinates.** `--region` narrows what gets *read* (the crop is
+  recognised, then each box is mapped back), never what gets *reported*: `--boxes`, `--json` and
+  `--find` always speak about the file the caller opened. A crop-relative box would need the
+  region to interpret — and a consumer tapping coordinates would have to re-derive it.
+- **Vertical text is kept** (`keepsVerticalText: true`). The slide rule — drop lines more than
+  three times taller than wide — exists for decorative side bands. On a screenshot a lone "I" or
+  "1" is legitimately tall; the cost of keeping a band is one extra line, the cost of dropping a
+  glyph is a wrong read.
+
+Decode goes through ImageIO's thumbnail path with `kCGImageSourceCreateThumbnailWithTransform`,
+so EXIF orientation is applied at full size — the stored pixels of a rotated photo come back
+upright, and `width`/`height` in `--json` are the displayed ones.
 
 ## Links
 
