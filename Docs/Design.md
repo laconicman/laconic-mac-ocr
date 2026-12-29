@@ -111,8 +111,7 @@ The slide title is the first line with six or more letters or digits.
   containing the match, so "AB" inside "ABAB" is two hits on one box and collapses to a single
   row. The printed text stays the full line; `--json` reports the same boxes.
 
-Decode goes through ImageIO's thumbnail path with `kCGImageSourceCreateThumbnailWithTransform`,
-so EXIF orientation is applied at full size — the stored pixels of a rotated photo come back
+The primary image is decoded in full and its EXIF orientation applied — the stored pixels of a rotated photo come back
 upright, and `width`/`height` in `--json` are the displayed ones.
 
 ## Links

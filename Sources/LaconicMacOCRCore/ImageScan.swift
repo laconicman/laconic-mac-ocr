@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import Foundation
 import ImageIO
 
@@ -57,19 +58,17 @@ public enum ImageScan {
             throw ImageScanError.unreadable(url)
         }
         // The primary image — a multi-image file's star frame, not
-        // necessarily index 0.
+        // necessarily index 0. Decoded in full: ImageIO's thumbnail path
+        // may return less than the size it is asked for.
         let index = CGImageSourceGetPrimaryImageIndex(source)
+        guard let stored = CGImageSourceCreateImageAtIndex(source, index, nil) else {
+            throw ImageScanError.unreadable(url)
+        }
         let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
-        let storedWidth = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
-        let storedHeight = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        // The thumbnail path applies the orientation transform; capping at the
-        // stored long side keeps the result at full resolution.
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: max(storedWidth, storedHeight, 1),
-        ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
+        guard let orientation = properties?[kCGImagePropertyOrientation] as? Int32,
+              orientation != 1 else { return stored }
+        let upright = CIImage(cgImage: stored).oriented(forExifOrientation: orientation)
+        guard let image = CIContext().createCGImage(upright, from: upright.extent) else {
             throw ImageScanError.unreadable(url)
         }
         return image

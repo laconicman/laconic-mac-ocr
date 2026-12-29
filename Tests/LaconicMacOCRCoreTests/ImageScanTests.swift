@@ -151,10 +151,6 @@ struct ImageScanTests {
     /// decode reads properties and pixels at the primary index. The
     /// fixture is a two-image HEIC whose pitm box names the second —
     /// ImageIO only writes pitm=1, so the box's item_ID is patched.
-    /// (ImageIO's thumbnail path downsamples the second image of a
-    /// multi-image HEIC it wrote itself — 200×100 stored decodes to
-    /// 64×32 — so the size is checked against ImageIO's own answer
-    /// at the primary index, not the stored pixels.)
     @Test func decodeUsesPrimaryImageIndex() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("multi-\(UUID()).heic")
@@ -164,14 +160,7 @@ struct ImageScanTests {
         try #require(CGImageSourceGetPrimaryImageIndex(source) == 1)
         let decoded = try ImageScan.decode(at: url)
         #expect(Self.isBlueish(Self.pixel(decoded, x: 0, y: 0)))
-        let expected = try #require(CGImageSourceCreateThumbnailAtIndex(
-            source, 1, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 200,
-            ] as CFDictionary))
-        #expect(decoded.width == expected.width
-                && decoded.height == expected.height)
+        #expect(decoded.width == 200 && decoded.height == 100)
     }
 
     @Test func unreadableFilesThrow() {
