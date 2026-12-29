@@ -104,7 +104,7 @@ The slide title is the first line with six or more letters or digits.
 3. **Repair.** After a clear miss (404, 410, no such host), try the spellings one OCR-confusable
    character away (`O`/`0`, `l`/`1`/`I`, `rn`/`m`). Keep one **only if it loads the page it asked
    for**. Measured: gitlab.ispras.ru sends a *misspelt* project path to `/users/sign_in` (200) and
-   answers the real, private one with a plain 404. The first version accepted `svace-supp0rt`
+   answers the real one, whose issue tracker is closed, with a plain 404. The first version accepted `svace-supp0rt`
    over a correctly read `svace-support` because of it. A redirect to a sign-in page is reported
    as `auth`, not `ok`.
 4. **Moved.** A redirect that drops the link's identity lands on an index, not the page. The
