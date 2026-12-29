@@ -3,7 +3,7 @@ import Testing
 @testable import LaconicMacOCRCore
 
 /// End to end through Apple Vision, on slides and a video made by `TestMedia`.
-@Suite("Recognition")
+@Suite("Recognition", .serialized)     // Vision blocks its thread; too many at once deadlock
 struct RecognitionTests {
     let russianAndEnglish = TextRecognizer(languages: ["ru-RU", "en-US"])
 
