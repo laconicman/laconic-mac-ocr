@@ -73,3 +73,7 @@ laconic-mac-ocr (executable, ArgumentParser): slides, links
 [`skills/laconic-mac-ocr/`](skills/) teaches an agent when and how to run the CLI, and how to
 close the loop on links that need a look. Install it next to the binary: see
 [skills/README.md](skills/README.md).
+
+## License
+
+Apache 2.0 — see [`LICENSE.txt`](LICENSE.txt).
