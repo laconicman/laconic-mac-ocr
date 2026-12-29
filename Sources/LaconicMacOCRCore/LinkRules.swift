@@ -46,8 +46,8 @@ public enum LinkRules {
     }
 
     /// A sign-in page says nothing about the page that redirected to it. Measured: gitlab.ispras.ru
-    /// sends a *misspelt* project path to `/users/sign_in` (200), while the real, private project
-    /// answers a plain 404.
+    /// sends a *misspelt* project path to `/users/sign_in` (200), while the real project,
+    /// whose issue tracker is closed, answers a plain 404.
     public static func isSignIn(_ url: URL) -> Bool {
         url.path.range(of: #"(?i)/(users/)?(sign_?in|log_?in|auth(orize)?)(/|$)"#, options: .regularExpression) != nil
     }
