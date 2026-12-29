@@ -107,6 +107,9 @@ The slide title is the first line with six or more letters or digits.
   three times taller than wide — exists for decorative side bands. On a screenshot a lone "I" or
   "1" is legitimately tall; the cost of keeping a band is one extra line, the cost of dropping a
   glyph is a wrong read.
+- **`--find` boxes are word-precise.** Vision's `.accurate` range boxes cover the word or words
+  containing the match, so "AB" inside "ABAB" is two hits on one box and collapses to a single
+  row. The printed text stays the full line; `--json` reports the same boxes.
 
 Decode goes through ImageIO's thumbnail path with `kCGImageSourceCreateThumbnailWithTransform`,
 so EXIF orientation is applied at full size — the stored pixels of a rotated photo come back

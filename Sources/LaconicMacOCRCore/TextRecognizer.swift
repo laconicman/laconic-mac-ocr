@@ -36,10 +36,12 @@ public struct TextRecognizer: Sendable {
     }
 
     /// One `Line` per case-insensitive occurrence of `find` in the
-    /// recognised text — `--find`'s output. The box is the matched
-    /// range's own (`VNRecognizedText.boundingBox(for:)`), the line's
-    /// box when Vision returns nil; text and confidence stay the
-    /// line's. Same reading order as `lines`.
+    /// recognised text — `--find`'s output. The box is the word or
+    /// words containing the match (`VNRecognizedText.boundingBox(for:)`
+    /// is word-precise at `.accurate`, so two hits inside one word
+    /// answer the same box and collapse to one row), the line's box
+    /// when Vision returns nil; text and confidence stay the line's.
+    /// Same reading order as `lines`.
     public func matches(in image: CGImage, find: String) throws -> [Line] {
         var out: [Line] = []
         for observed in try observed(in: image) {
@@ -53,8 +55,14 @@ public struct TextRecognizer: Sendable {
                 } else {
                     box = observed.line.box
                 }
-                out.append(Line(text: observed.line.text,
-                                confidence: observed.line.confidence, box: box))
+                let line = Line(text: observed.line.text,
+                                confidence: observed.line.confidence, box: box)
+                // Identical text and box — the same word answered
+                // twice; one row carries all the information.
+                if !out.contains(where: { $0.text == line.text
+                                          && $0.box == line.box }) {
+                    out.append(line)
+                }
                 rest = hit.upperBound..<observed.line.text.endIndex
             }
         }

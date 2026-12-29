@@ -26,7 +26,7 @@ struct Image: ParsableCommand {
     @Option(help: "Read only this region: fractions x,y,w,h of the image, 0…1, top-left origin. Boxes still cover the whole image.")
     var region: String?
 
-    @Option(help: "Print only lines containing this text, case-insensitive — one row per occurrence, boxed to the match itself. Exit 1 when any file has no match.")
+    @Option(help: "Print only lines containing this text, case-insensitive — one row per occurrence, boxed to the word or words containing the match. Exit 1 when any file has no match.")
     var find: String?
 
     @Flag(help: "Print x,y,w,h<TAB>text in pixels instead of the lines.")
@@ -93,11 +93,8 @@ struct Image: ParsableCommand {
             }
         }
         if json {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            let data = records.count == 1
-                ? try records[0].jsonData()
-                : try encoder.encode(records)
+            let data = try ImageLines.jsonData(records: records,
+                                               fileCount: files.count)
             print(String(decoding: data, as: UTF8.self))
         }
         if failed { throw ExitCode(1) }

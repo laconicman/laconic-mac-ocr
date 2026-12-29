@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LaconicMacOCRCore
 
-@Suite("Slides")
+@Suite("Slides", .serialized)     // Vision blocks its thread; too many at once deadlock
 struct SlideTests {
     func slide(_ texts: [String], start: Double = 0) -> Slide {
         Slide(start: start, end: start + 4, frame: start + 4,

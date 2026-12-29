@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 /// The `image` command's pieces: decode with orientation, region
 /// remapping, --find filtering, --boxes math and the JSON record.
-@Suite("ImageScan")
+@Suite("ImageScan", .serialized)     // Vision blocks its thread; too many at once deadlock
 struct ImageScanTests {
     let recognizer = TextRecognizer(languages: ["en-US"], keepsVerticalText: true)
 
@@ -96,6 +96,18 @@ struct ImageScanTests {
                 <= hits[1].box[0] + 0.02)
     }
 
+    /// .accurate's range boxes are word-precise: "AB" inside "ABAB"
+    /// is two hits on one box and collapses to one row, while "AB AB"
+    /// keeps two — different words, different boxes.
+    @Test func findCollapsesHitsSharingAWordBox() throws {
+        let inside = try ImageScan.matches(in: Self.wordsImage("ABAB"),
+                                           recognizer: recognizer, find: "AB")
+        #expect(inside.count == 1)
+        let apart = try ImageScan.matches(in: Self.wordsImage("AB AB"),
+                                          recognizer: recognizer, find: "AB")
+        #expect(apart.count == 2)
+    }
+
     /// One line of words centred in a 800×240 image.
     private static func wordsImage(_ text: String) -> CGImage {
         let context = CGContext(data: nil, width: 800, height: 240,
@@ -135,10 +147,49 @@ struct ImageScanTests {
                 && decoded.height == Int(TestMedia.size.height))
     }
 
+    /// A multi-image file's primary image is not necessarily index 0:
+    /// decode reads properties and pixels at the primary index. The
+    /// fixture is a two-image HEIC whose pitm box names the second —
+    /// ImageIO only writes pitm=1, so the box's item_ID is patched.
+    /// (ImageIO's thumbnail path downsamples the second image of a
+    /// multi-image HEIC it wrote itself — 200×100 stored decodes to
+    /// 64×32 — so the size is checked against ImageIO's own answer
+    /// at the primary index, not the stored pixels.)
+    @Test func decodeUsesPrimaryImageIndex() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("multi-\(UUID()).heic")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Self.writeHEIC(to: url)
+        let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        try #require(CGImageSourceGetPrimaryImageIndex(source) == 1)
+        let decoded = try ImageScan.decode(at: url)
+        #expect(Self.isBlueish(Self.pixel(decoded, x: 0, y: 0)))
+        let expected = try #require(CGImageSourceCreateThumbnailAtIndex(
+            source, 1, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 200,
+            ] as CFDictionary))
+        #expect(decoded.width == expected.width
+                && decoded.height == expected.height)
+    }
+
     @Test func unreadableFilesThrow() {
         #expect(throws: ImageScanError.self) {
             _ = try ImageScan.decode(at: URL(fileURLWithPath: "/nonexistent/none.png"))
         }
+    }
+
+    /// The --json shape follows the file count, not how many decoded:
+    /// several files with only one readable still yield an array.
+    @Test func jsonShapeFollowsFileCount() throws {
+        let record = ImageLines(image: "a.png", width: 10, height: 10, lines: [])
+        let multi = try ImageLines.jsonData(records: [record], fileCount: 2)
+        #expect(try JSONDecoder().decode([ImageLines].self, from: multi) == [record])
+        let single = try ImageLines.jsonData(records: [record], fileCount: 1)
+        #expect(try JSONDecoder().decode(ImageLines.self, from: single) == record)
+        let none = try ImageLines.jsonData(records: [], fileCount: 1)
+        #expect(try JSONDecoder().decode([ImageLines].self, from: none).isEmpty)
     }
 
     /// The --json record round-trips through Codable.
@@ -165,6 +216,37 @@ struct ImageScanTests {
         context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
         context.fill(CGRect(x: width / 2, y: 0, width: width - width / 2, height: height))
         return context.makeImage()!
+    }
+
+    /// Two images — 64×64 red then 200×100 blue — with pitm repointed
+    /// at the second, so the primary index is 1.
+    private static func writeHEIC(to url: URL) throws {
+        let dest = try #require(CGImageDestinationCreateWithURL(
+            url as CFURL, UTType.heic.identifier as CFString, 2, nil))
+        CGImageDestinationAddImage(dest, solid(64, 64, 1, 0, 0), nil)
+        CGImageDestinationAddImage(dest, solid(200, 100, 0, 0, 1), nil)
+        try #require(CGImageDestinationFinalize(dest))
+        var data = try Data(contentsOf: url)
+        let pitm = try #require(data.range(of: Data("pitm".utf8)))
+        // pitm payload: version+flags (4 bytes) then the 16-bit item_ID;
+        // the second added image is item 2.
+        data[pitm.upperBound + 4] = 0
+        data[pitm.upperBound + 5] = 2
+        try data.write(to: url)
+    }
+
+    private static func solid(_ w: Int, _ h: Int, _ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGImage {
+        let context = CGContext(data: nil, width: w, height: h,
+                                bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: r, green: g, blue: b, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        return context.makeImage()!
+    }
+
+    private static func isBlueish(_ p: (r: Int, g: Int, b: Int)) -> Bool {
+        p.b > 150 && p.b - p.r > 60 && p.b - p.g > 60
     }
 
     private static func writeJPEG(_ image: CGImage, to url: URL, orientation: Int) throws {

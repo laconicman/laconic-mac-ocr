@@ -29,6 +29,20 @@ public struct ImageLines: Codable, Sendable, Equatable {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(self)
     }
+
+    /// The `--json` payload for a run: one object when a single file
+    /// was asked for, an array whenever several were — even if some
+    /// failed to decode, so the shape doesn't depend on what read.
+    public static func jsonData(records: [ImageLines],
+                                fileCount: Int) throws -> Data {
+        if fileCount == 1, let record = records.first {
+            return try record.jsonData()
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys,
+                                    .withoutEscapingSlashes]
+        return try encoder.encode(records)
+    }
 }
 
 /// Reading text out of a still image: decode with orientation applied,
@@ -42,7 +56,10 @@ public enum ImageScan {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
             throw ImageScanError.unreadable(url)
         }
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        // The primary image — a multi-image file's star frame, not
+        // necessarily index 0.
+        let index = CGImageSourceGetPrimaryImageIndex(source)
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
         let storedWidth = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
         let storedHeight = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
         // The thumbnail path applies the orientation transform; capping at the
@@ -52,7 +69,7 @@ public enum ImageScan {
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: max(storedWidth, storedHeight, 1),
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
             throw ImageScanError.unreadable(url)
         }
         return image
@@ -91,7 +108,8 @@ public enum ImageScan {
     }
 
     /// `find` occurrences as lines — one per occurrence, each box the
-    /// matched range's own — inside `region`, remapped like `lines`.
+    /// word or words containing the match — inside `region`, remapped
+    /// like `lines`.
     public static func matches(in image: CGImage, recognizer: TextRecognizer,
                                region: CGRect? = nil, find: String) throws -> [Line] {
         let (target, region) = try cropped(image, region: region)

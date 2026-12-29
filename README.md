@@ -19,7 +19,7 @@ the macOS version; `--languages` is checked against this Mac.
 ```bash
 swift build -c release
 cp .build/release/laconic-mac-ocr ~/.local/bin/   # or anywhere on your PATH
-swift test                                   # 45 tests; the OCR ones make their slides and video on the spot
+swift test                                   # 48 tests; the OCR ones make their slides and video on the spot
 ```
 
 ## Use
@@ -72,7 +72,7 @@ Its options:
 | `--languages` | detected | Recognition languages in priority order, as with `slides`. |
 | `--ignore-text` | — | Drop a line such as a logo. Case, spacing and Latin/Cyrillic look-alikes are ignored. Repeatable. |
 | `--region` | whole image | Read only `x,y,w,h` fractions of the image, 0…1, top-left origin. Boxes and JSON still cover the whole image. |
-| `--find` | — | Print only lines containing this text, case-insensitive — one row per occurrence, `--boxes`/`--json` boxed to the match itself. Exits 1 when any file has no match, so scripts can assert. |
+| `--find` | — | Print only lines containing this text, case-insensitive — one row per occurrence, `--boxes`/`--json` boxed to the word or words containing the match (hits inside one word share its box and collapse to one row). Exits 1 when any file has no match, so scripts can assert. |
 | `--boxes` | off | Print `x,y,w,h<TAB>text` in whole-image pixels divided by `--scale` instead of the lines. |
 | `--scale` | 1 | Pixels per point for `--boxes`: 3 turns a 3× iPhone screenshot's boxes into tap coordinates. |
 | `--json` | off | One `{schema, image, width, height, lines}` document per file — an array for several. Not with `--boxes`/`--scale`. |
